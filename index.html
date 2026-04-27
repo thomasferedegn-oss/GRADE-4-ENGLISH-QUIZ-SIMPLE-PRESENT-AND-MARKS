@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Grammar Adventure</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; background-color: #f0f9ff; }
+        .title-font { font-family: 'Fredoka One', cursive; }
+        .quiz-card { transition: all 0.3s ease; }
+        .option-btn { transition: all 0.2s ease; }
+        .option-btn:hover:not(:disabled) { transform: translateY(-2px); }
+        .correct { background-color: #10b981 !important; color: white; border-color: #059669; }
+        .incorrect { background-color: #ef4444 !important; color: white; border-color: #b91d1d; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- App Container -->
+    <div id="app" class="max-w-2xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border-4 border-blue-200">
+        
+        <!-- Progress Bar -->
+        <div id="progressContainer" class="hidden h-3 bg-blue-100 w-full">
+            <div id="progressBar" class="h-full bg-blue-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="p-8 text-center">
+            <div class="mb-6">
+                <i class="fas fa-graduation-cap text-6xl text-blue-500 animate-bounce"></i>
+            </div>
+            <h1 class="text-4xl title-font text-blue-600 mb-4">English Grammar Adventure!</h1>
+            <p class="text-gray-600 mb-8">Ready to show your skills? Enter your details below to begin.</p>
+            
+            <div class="space-y-4 mb-8">
+                <input type="text" id="studentName" placeholder="Full Name" class="w-full px-5 py-3 rounded-xl border-2 border-blue-100 focus:border-blue-500 outline-none">
+                <input type="text" id="studentId" placeholder="ID Number" class="w-full px-5 py-3 rounded-xl border-2 border-blue-100 focus:border-blue-500 outline-none">
+            </div>
+            
+            <button onclick="startQuiz()" class="bg-blue-500 hover:bg-blue-600 text-white text-xl px-12 py-4 rounded-2xl shadow-lg transform active:scale-95 transition-all title-font">
+                START ADVENTURE <i class="fas fa-play ml-2"></i>
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quizScreen" class="hidden p-6 md:p-10">
+            <div class="flex justify-between items-center mb-6">
+                <span class="bg-blue-100 text-blue-700 px-4 py-1 rounded-full font-bold">Question <span id="currentNum">1</span>/28</span>
+                <div class="flex gap-2">
+                    <!-- Jump Next Button -->
+                    <button id="jumpBtn" onclick="jumpNext()" class="bg-purple-500 hover:bg-purple-600 px-4 py-2 rounded-xl text-white font-bold text-sm shadow-md transition-all">
+                        Jump Next <i class="fas fa-fast-forward ml-1"></i>
+                    </button>
+                    <button onclick="speakCurrentQuestion()" class="bg-yellow-400 hover:bg-yellow-500 p-3 rounded-full shadow-md text-white">
+                        <i class="fas fa-volume-up text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="questionContainer">
+                <h2 id="questionText" class="text-2xl font-bold text-gray-800 mb-6 text-center"></h2>
+                <div id="optionsGrid" class="grid gap-4 mb-6">
+                    <!-- Options injected here -->
+                </div>
+            </div>
+
+            <!-- Feedback Area -->
+            <div id="feedbackArea" class="hidden mb-6 p-4 rounded-xl border-2">
+                <p id="feedbackEnglish" class="font-bold mb-1"></p>
+                <p id="feedbackAmharic" class="text-sm opacity-90 italic"></p>
+            </div>
+
+            <!-- Navigation -->
+            <div class="flex justify-between mt-8">
+                <button id="backBtn" onclick="prevQuestion()" class="bg-gray-100 text-gray-600 px-6 py-2 rounded-xl font-bold hover:bg-gray-200">
+                    <i class="fas fa-arrow-left mr-2"></i> Back
+                </button>
+                <button id="nextBtn" onclick="nextQuestion()" class="bg-blue-500 text-white px-8 py-2 rounded-xl font-bold shadow-md hover:bg-blue-600">
+                    Next <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="resultScreen" class="hidden p-10 text-center">
+            <h2 class="text-3xl title-font text-blue-600 mb-2">Great Job, <span id="displayStudentName"></span>!</h2>
+            <div class="text-6xl font-bold text-green-500 my-6" id="finalScoreDisplay">0/28</div>
+            <p class="text-gray-600 mb-8" id="resultMessage"></p>
+            
+            <div class="space-y-4">
+                <button onclick="emailResults()" class="w-full bg-green-500 hover:bg-green-600 text-white py-4 rounded-xl font-bold shadow-lg transition-all">
+                    <i class="fas fa-paper-plane mr-2"></i> Send Score to Teacher
+                </button>
+                <button onclick="location.reload()" class="w-full bg-gray-200 text-gray-700 py-4 rounded-xl font-bold hover:bg-gray-300">
+                    <i class="fas fa-redo mr-2"></i> Try Again
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            // Part 1: Simple Present (Updated to single underscore)
+            { q: "I wake up at 6:00 AM. My sister _ at 6:00 AM.", options: ["wake up", "wakes up", "waking up"], correct: 1, eng: "For 'He/She/It', we add 's' to the verb in the simple present.", amh: "ለ 'እሱ/እሷ/እሱ(ለነገር)' በቀላል የአሁኑ ጊዜ ግስ መጨረሻ ላይ 's' እንጨምራለን።" },
+            { q: "I wash my face and hands. My sister _ her face and hands.", options: ["washs", "washes", "washing"], correct: 1, eng: "Verbs ending in 'sh' take 'es' for the third person.", amh: "በ 'sh' የሚያልቁ ግሶች ለሶስተኛ መደብ 'es' ይወስዳሉ።" },
+            { q: "I put on my school uniform. My sister _ her school uniform.", options: ["puts on", "put on", "putting on"], correct: 0, eng: "The third-person singular (sister) requires 'puts'.", amh: "ለአንድ ግለሰብ (እህት) 'puts' የሚለውን እንጠቀማለን።" },
+            { q: "I eat firfir or bread for breakfast. My sister _ firfir or bread.", options: ["eat", "eats", "eating"], correct: 1, eng: "We use 'eats' for singular subjects like 'my sister'.", amh: "እንደ 'እህቴ' ላሉ ነጠላ ባለቤቶች 'eats' እንጠቀማለን።" },
+            { q: "I drink a cup of tea. My sister _ a cup of tea.", options: ["drinks", "drink", "drinking"], correct: 0, eng: "Singular third person (she) takes 'drinks'.", amh: "ለእሷ 'drinks' የሚለውን እንጠቀማለን።" },
+            { q: "I kiss my parents' hands. My sister _ our parents' hands.", options: ["kiss", "kissing", "kisses"], correct: 2, eng: "Verbs ending in 'ss' take 'es'.", amh: "በ 'ss' የሚያልቁ ግሶች 'es' ይጨምራሉ።" },
+            { q: "I walk to school with my friends. My sister _ to school with her friends.", options: ["walk", "walks", "walking"], correct: 1, eng: "Third person singular takes the suffix 's'.", amh: "ለሶስተኛ መደብ ነጠላ ባለቤት 's' ቅጥያ ይጨምራል።" },
+            { q: "I stand in line for the flag ceremony. My sister _ in line too.", options: ["stands", "stand", "standing"], correct: 0, eng: "Use 'stands' for she.", amh: "ለእሷ 'stands' የሚለውን ተጠቀም።" },
+            { q: "I greet my teacher politely. My sister _ her teacher politely.", options: ["greets", "greet", "greeting"], correct: 0, eng: "The correct form is 'greets'.", amh: "ትክክለኛው ቃል 'greets' ነው።" },
+            { q: "I listen to the lesson. My sister _ to the lesson.", options: ["listen", "listens", "listening"], correct: 1, eng: "Verb + s for the sister's routine.", amh: "ለእህት ተግባር ግስ + s ይሆናል።" },
+            { q: "I write notes in my exercise book. My sister _ notes in her exercise book.", options: ["write", "writes", "writing"], correct: 1, eng: "She writes.", amh: "እሷ ትጽፋለች (writes)።" },
+            { q: "I play football during break time. My sister _ football during break time.", options: ["plays", "play", "playing"], correct: 0, eng: "Play becomes plays for singular subjects.", amh: "ለነጠላ ባለቤት play ወደ plays ይቀየራል።" },
+            { q: "I speak English and Amharic. My sister _ English and Amharic.", options: ["speak", "speaks", "speaking"], correct: 1, eng: "She speaks.", amh: "እሷ ትናገራለች (speaks)።" },
+            { q: "I return home at 12:30 PM. My sister _ home at 12:30 PM.", options: ["returns", "return", "returning"], correct: 0, eng: "Add 's' for third person.", amh: "ለሶስተኛ መደብ 's' ጨምር።" },
+            { q: "I change out of my uniform. My sister _ out of her uniform.", options: ["change", "changes", "changing"], correct: 1, eng: "Verbs ending in 'e' just add 's'.", amh: "በ 'e' የሚያልቁ ግሶች 's' ብቻ ይጨምራሉ።" },
+            { q: "I help my mother. My sister _ our mother by fetching water.", options: ["helps", "help", "helping"], correct: 0, eng: "She helps.", amh: "እሷ ትረዳለች (helps)።" },
+            { q: "I do my homework at the table. My sister _ her homework at the table.", options: ["do", "does", "doing"], correct: 1, eng: "'Do' becomes 'does' for she/he/it.", amh: "ለእሷ/እሱ/ለነገር 'do' ወደ 'does' ይቀየራል።" },
+            { q: "I study my Social Studies and Science. My sister _ her lessons.", options: ["study", "studies", "studying"], correct: 1, eng: "For verbs ending in 'y' after a consonant, change 'y' to 'ies'.", amh: "በተነባቢ ቀጥሎ በ 'y' ለሚያልቁ ግሶች 'y'ን ወደ 'ies' እንቀይራለን።" },
+            { q: "I wash my feet before bed. My sister _ her feet before bed.", options: ["washes", "washs", "washing"], correct: 0, eng: "Wash ends in 'sh', so we add 'es'.", amh: "Wash በ 'sh' ስለሚያልቅ 'es' እንጨምራለን።" },
+            { q: "I go to sleep at 9:00 PM. My sister _ to sleep at 9:00 PM.", options: ["go", "goes", "going"], correct: 1, eng: "'Go' takes 'es' for the third person.", amh: "ለሶስተኛ መደብ 'go' የ 'es' ቅጥያ ይጨምራል።" },
+            
+            // Part 2: Punctuation
+            { q: "Do you walk to school every morning _", options: [".", "?", "!"], correct: 1, eng: "This is a question, so use a question mark.", amh: "ይህ ጥያቄ ስለሆነ የጥያቄ ምልክት (?) ተጠቀም።" },
+            { q: "I help my mother fetch water from the well _", options: [".", "?", "!"], correct: 0, eng: "This is a statement, so use a full stop.", amh: "ይህ ተራ ዓረፍተ ነገር ስለሆነ የአራት ነጥብ (.) ምልክት ተጠቀም።" },
+            { q: "Look, I got an 'A' on my science test _", options: [".", "?", "!"], correct: 2, eng: "This shows excitement, so use an exclamation mark.", amh: "ይህ ስሜትን ስለሚገልጽ የቃለ አጋኖ ምልክት (!) ተጠቀም።" },
+            { q: "Does your brother play football after school _", options: [".", "?", "!"], correct: 1, eng: "Asking a question requires a question mark.", amh: "ጥያቄ ለመጠየቅ የጥያቄ ምልክት ያስፈልጋል።" },
+            { q: "We eat injera for dinner every night _", options: [".", "?", "!"], correct: 0, eng: "End a regular sentence with a full stop.", amh: "መደበኛ ዓረፍተ ነገርን በአራት ነጥብ ጨርስ።" },
+            { q: "Watch out, the tea is very hot _", options: [".", "?", "!"], correct: 2, eng: "Warning or exclamation needs '!' mark.", amh: "ማስጠንቀቂያ ወይም ጩኸት '!' ምልክት ይፈልጋል።" },
+            { q: "What time do you wake up in the morning _", options: [".", "?", "!"], correct: 1, eng: "Time questions use question marks.", amh: "የጊዜ ጥያቄዎች የጥያቄ ምልክት ይጠቀማሉ።" },
+            { q: "I study my English vocabulary every day _", options: [".", "?", "!"], correct: 0, eng: "A statement of fact ends with a full stop.", amh: "እውነታን የሚገልጽ ዓረፍተ ነገር በአራት ነጥብ ይጠናቀቃል።" }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let studentInfo = { name: "", id: "" };
+        let answers = new Array(quizData.length).fill(null);
+
+        // TTS Configuration
+        const synth = window.speechSynthesis;
+        let britishVoice = null;
+
+        function loadVoices() {
+            const voices = synth.getVoices();
+            britishVoice = voices.find(v => v.lang.includes('GB') || v.name.includes('United Kingdom')) || voices[0];
+        }
+        synth.onvoiceschanged = loadVoices;
+
+        function speak(text) {
+            if (synth.speaking) synth.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.voice = britishVoice;
+            utter.rate = 0.9;
+            synth.speak(utter);
+        }
+
+        function startQuiz() {
+            const name = document.getElementById('studentName').value;
+            const id = document.getElementById('studentId').value;
+            
+            if (!name || !id) {
+                alert("Please enter your name and ID first!");
+                return;
+            }
+            
+            studentInfo = { name, id };
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('quizScreen').classList.remove('hidden');
+            document.getElementById('progressContainer').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = quizData[currentIdx];
+            document.getElementById('currentNum').innerText = currentIdx + 1;
+            document.getElementById('questionText').innerText = q.q;
+            document.getElementById('progressBar').style.width = `${((currentIdx + 1) / quizData.length) * 100}%`;
+            
+            const grid = document.getElementById('optionsGrid');
+            grid.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = `option-btn w-full p-4 rounded-xl border-2 border-gray-100 text-left font-bold text-lg hover:border-blue-400 focus:outline-none`;
+                btn.innerText = opt;
+                btn.onclick = () => selectOption(index);
+                
+                if (answers[currentIdx] !== null) {
+                    btn.disabled = true;
+                    if (index === q.correct) btn.classList.add('correct');
+                    if (index === answers[currentIdx] && index !== q.correct) btn.classList.add('incorrect');
+                }
+                
+                grid.appendChild(btn);
+            });
+
+            const feedback = document.getElementById('feedbackArea');
+            if (answers[currentIdx] !== null) {
+                feedback.classList.remove('hidden');
+                document.getElementById('feedbackEnglish').innerText = q.eng;
+                document.getElementById('feedbackAmharic').innerText = q.amh;
+                feedback.className = `mb-6 p-4 rounded-xl border-2 ${answers[currentIdx] === q.correct ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`;
+                document.getElementById('nextBtn').innerText = currentIdx === quizData.length - 1 ? 'Finish' : 'Next';
+            } else {
+                feedback.classList.add('hidden');
+                document.getElementById('nextBtn').innerText = 'Submit';
+            }
+
+            document.getElementById('backBtn').style.visibility = currentIdx === 0 ? 'hidden' : 'visible';
+            document.getElementById('jumpBtn').style.display = currentIdx === quizData.length - 1 ? 'none' : 'inline-block';
+        }
+
+        function selectOption(idx) {
+            if (answers[currentIdx] !== null) return;
+            
+            answers[currentIdx] = idx;
+            if (idx === quizData[currentIdx].correct) {
+                score++;
+                speak("Correct! " + quizData[currentIdx].eng);
+            } else {
+                speak("Not quite. " + quizData[currentIdx].eng);
+            }
+            loadQuestion();
+        }
+
+        function nextQuestion() {
+            if (answers[currentIdx] === null) {
+                alert("Please select an answer first! Or use 'Jump Next' to skip.");
+                return;
+            }
+            
+            if (currentIdx < quizData.length - 1) {
+                currentIdx++;
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function jumpNext() {
+            if (currentIdx < quizData.length - 1) {
+                currentIdx++;
+                loadQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentIdx > 0) {
+                currentIdx--;
+                loadQuestion();
+            }
+        }
+
+        function speakCurrentQuestion() {
+            const q = quizData[currentIdx];
+            speak(q.q.replace("_", "blank"));
+        }
+
+        function showResults() {
+            document.getElementById('quizScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            document.getElementById('displayStudentName').innerText = studentInfo.name;
+            document.getElementById('finalScoreDisplay').innerText = `${score}/${quizData.length}`;
+            
+            const percent = (score / quizData.length) * 100;
+            let msg = "";
+            if (percent >= 80) msg = "Excellent! You are a grammar superstar! 🌟";
+            else if (percent >= 50) msg = "Good job! Keep practicing and you will be perfect! 👍";
+            else msg = "Keep trying! Practice makes perfect! 💪";
+            
+            document.getElementById('resultMessage').innerText = msg;
+        }
+
+        function emailResults() {
+            const subject = encodeURIComponent(`Quiz Result: ${studentInfo.name} (${studentInfo.id})`);
+            const body = encodeURIComponent(
+                `Student Name: ${studentInfo.name}\n` +
+                `Student ID: ${studentInfo.id}\n` +
+                `Final Score: ${score}/${quizData.length}\n` +
+                `Percentage: ${Math.round((score/quizData.length)*100)}%`
+            );
+            window.location.href = `mailto:mesayferedegn2@gmail.com?subject=${subject}&body=${body}`;
+        }
+
+        loadVoices();
+    </script>
+</body>
+</html>
